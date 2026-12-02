@@ -38,10 +38,10 @@ local JAMMER_COLOR = { 0.95, 0.45, 0.55, 0.95 }
 local OUTLINE_COLOR = { 0, 0, 0, 0.7 }
 local GHOST_ALPHA_MULT = 0.5 -- buildings last seen but now out of sight are drawn dimmer
 
--- marker size (elmos) scales with camera distance so it stays readable when zoomed out
-local SIZE_PER_CAMERA_DIST = 0.012
-local MIN_SIZE = 10
-local MAX_SIZE = 160
+-- Markers have a fixed size in the world, so they shrink on screen as you zoom out,
+-- like the range circles they mark, but never below MIN_PIXELS so they stay findable.
+local MARKER_SIZE = 12 -- elmos, half the width of the cross
+local MIN_PIXELS = 6 -- smallest on-screen half width
 
 local MIN_JAMMER_RANGE = 32 -- smaller jam radii cover no radar cell (same cutoff BAR uses)
 local CLEANUP_SECONDS = 1 -- how often ghosts are checked against current sight
@@ -64,6 +64,8 @@ local spIsGUIHidden = Spring.IsGUIHidden
 
 local glColor = gl.Color
 local glLineWidth = gl.LineWidth
+local spGetCameraFOV = Spring.GetCameraFOV
+local spGetViewGeometry = Spring.GetViewGeometry
 local glBeginEnd = gl.BeginEnd
 local glVertex = gl.Vertex
 local glDepthTest = gl.DepthTest
@@ -336,17 +338,20 @@ local function dotVerts(x, y, z, r)
 	end
 end
 
-local function drawMarker(x, z, color, alphaMult, camX, camY, camZ)
+-- focal: screen pixels per elmo at a distance of one elmo (from the camera's field of view)
+local function drawMarker(x, z, color, alphaMult, camX, camY, camZ, focal)
 	local y = mathMax(spGetGroundHeight(x, z), 0) + 3 -- sit on the water surface over sea
 	local dx, dy, dz = x - camX, y - camY, z - camZ
-	local size = mathMin(MAX_SIZE, mathMax(MIN_SIZE, mathSqrt(dx * dx + dy * dy + dz * dz) * SIZE_PER_CAMERA_DIST))
+	local pixelsPerElmo = focal / mathMax(1, mathSqrt(dx * dx + dy * dy + dz * dz))
+	local size = mathMax(MARKER_SIZE, MIN_PIXELS / pixelsPerElmo)
+	local pixels = size * pixelsPerElmo -- on-screen half width; line widths follow it
 
-	glLineWidth(5)
+	glLineWidth(mathMin(5, mathMax(2, pixels * 0.3)))
 	glColor(OUTLINE_COLOR[1], OUTLINE_COLOR[2], OUTLINE_COLOR[3], OUTLINE_COLOR[4] * alphaMult)
 	glBeginEnd(GL_LINES, crossVerts, x, y, z, size)
 	glBeginEnd(GL_TRIANGLE_FAN, dotVerts, x, y, z, size * 0.3)
 
-	glLineWidth(2)
+	glLineWidth(mathMin(2, mathMax(1, pixels * 0.12)))
 	glColor(color[1], color[2], color[3], color[4] * alphaMult)
 	glBeginEnd(GL_LINES, crossVerts, x, y, z, size)
 	glBeginEnd(GL_TRIANGLE_FAN, dotVerts, x, y, z, size * 0.2)
@@ -357,6 +362,9 @@ function widget:DrawWorld()
 		return
 	end
 	local camX, camY, camZ = spGetCameraPosition()
+	local _, viewHeight = spGetViewGeometry()
+	local fov = (spGetCameraFOV and spGetCameraFOV()) or 45
+	local focal = (viewHeight * 0.5) / math.tan(math.rad(fov) * 0.5)
 	glDepthTest(false)
 	for unitID, t in pairs(tracked) do
 		if not t.ghost and t.def.mobile then
@@ -368,11 +376,11 @@ function widget:DrawWorld()
 		local alphaMult = t.ghost and GHOST_ALPHA_MULT or 1
 		-- one marker per unit; if a unit is several kinds, anti beats shield beats jammer
 		if showAnti and t.def.anti then
-			drawMarker(t.x, t.z, ANTI_COLOR, alphaMult, camX, camY, camZ)
+			drawMarker(t.x, t.z, ANTI_COLOR, alphaMult, camX, camY, camZ, focal)
 		elseif showShield and t.def.shield then
-			drawMarker(t.x, t.z, SHIELD_COLOR, alphaMult, camX, camY, camZ)
+			drawMarker(t.x, t.z, SHIELD_COLOR, alphaMult, camX, camY, camZ, focal)
 		elseif showJammer and t.def.jammer then
-			drawMarker(t.x, t.z, JAMMER_COLOR, alphaMult, camX, camY, camZ)
+			drawMarker(t.x, t.z, JAMMER_COLOR, alphaMult, camX, camY, camZ, focal)
 		end
 	end
 	glLineWidth(1)

@@ -3,7 +3,7 @@
 A [Beyond All Reason](https://www.beyondallreason.info/) widget that marks the center point of enemy **anti-nuke** circles, **shield** bubbles (Keeper etc.) and **radar jammer** circles, so you can see exactly where the coverage comes from.
 
 - Each kind gets its own color: anti-nuke yellow, shield light blue, jammer pink.
-- Markers scale with camera distance so they stay readable when zoomed out.
+- Markers are sized in the world, so they shrink as you zoom out like the range circles do, but never below a few pixels.
 - Buildings that drop out of sight stay marked (dimmed) at their last known position until you see the spot again and they're gone.
 - Mobile units are tracked while visible.
 - When spectating with full view, every team's antis, shields and jammers are marked.
