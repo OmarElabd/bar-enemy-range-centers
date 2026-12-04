@@ -1,0 +1,21 @@
+{
+	"id": "gui_enemy_range_centers",
+	"version": "1.0.0",
+	"display_name": "Enemy Range Centers",
+	"author": "OmarElabd",
+	"discord_link": "",
+	"github_link": "https://github.com/OmarElabd/bar-enemy-range-centers",
+	"description": "Marks the center point of enemy anti-nuke circles, shield bubbles and radar jammer circles, so you can see exactly where the coverage comes from.",
+	"last_updated": "2026-12-04T05:18:47.000Z",
+	"keybindings": [
+		{
+			"action": "enemycenters_anti"
+		},
+		{
+			"action": "enemycenters_shield"
+		},
+		{
+			"action": "enemycenters_jammer"
+		}
+	]
+}
